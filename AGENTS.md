@@ -20,7 +20,7 @@ The owner is running a 90-day Google-traffic test of that promise. The repo does
 
 Next.js static export (`output: "export"` in `next.config.ts`). `npm run build` writes `out/`. `prebuild` runs `scripts/write-llms.ts`. The Next config then runs `scripts/write-og.ts`, which writes gitignored PNGs under `public/og/`.
 
-The checker runs in the browser. Species records are TypeScript, not a database. There is no Spanish locale and no hreflang.
+The checker runs in the browser. Species records live in TypeScript. A build can read a copy from Supabase schema `tankmatematch` when the env vars below are set, and otherwise uses those files. There is no Spanish locale and no hreflang.
 
 `npm test` is `tsx --test lib/*.test.ts`.
 
@@ -40,7 +40,9 @@ The schema is `SpeciesProfile` and `Species` in `lib/types.ts`. `kind` is `fish`
 
 Pairing questions live in `data/pairing-pages.ts`. Routes are `app/can/[slug]/page.tsx`. `lib/pairing.ts` calls `checkSelection` for the verdict. The page must not invent a second rule.
 
-There is no `data/needs.ts` on this branch. A "What it needs" section is the shape in the open shop-links pull request, not a file here. See below.
+Care notes live in `data/needs.ts`. `needsBySlug` on the species page renders them. Shop links stay plain Amazon searches with only a `k` parameter.
+
+Pages, the sitemap, and the generators import `data/published.ts`, not the files above. With no Supabase env, that module re-exports the same arrays. See Content database.
 
 ## Checker
 
@@ -66,7 +68,8 @@ Chips use `speciesSelectionStatus`: the worst pairing, plus that animal's own ta
 4. Write original `lede` and `husbandry`. Add an FAQ only when the answer is a sourced fact.
 5. Add an override only when a source names that specific pairing and the generic rules would get it wrong.
 6. Extend the count assertions in `lib/checker.test.ts`, `lib/invert.test.ts`, and `lib/review.test.ts` if those tests lock `species.length`.
-7. Run `npm test` and `npm run build`. The build regenerates `public/llms.txt`, `public/llms-full.txt`, species pages, tank-mate pages, and `/og/{slug}.png`.
+7. Run `npm run seed:supabase` and commit `supabase/seed/tankmatematch.sql` with the species change.
+8. Run `npm test` and `npm run build`. The build regenerates `public/llms.txt`, `public/llms-full.txt`, species pages, tank-mate pages, and `/og/{slug}.png`.
 
 Search matches `commonName`, `scientificName`, `aliases`, and `slug` after 3 characters.
 
@@ -77,18 +80,20 @@ Search matches `commonName`, `scientificName`, `aliases`, and `slug` after 3 cha
 3. Keep the page from being a duplicate. Different pairs that share a rule still need their own context. Do not add a page whose only difference is the title.
 4. `lib/pairing.test.ts` locks the expected verdict, unique copy, and a 140–160 character description. Update that expected map when the new page's checker result is the one you mean.
 5. Sitemap and the llms files pick the page up from `pairingPages`. Do not hand-edit `public/llms.txt`. Run the build so `scripts/write-llms.ts` rewrites both llms files and `scripts/write-og.ts` writes `public/og/pair-{slug}.png`.
-6. Run `npm test` and `npm run build`.
+6. Run `npm run seed:supabase` and commit the seed with the page.
+7. Run `npm test` and `npm run build`.
 
 ## How to add a "What it needs" section
 
-This section is not on main. The open shop-links pull request is the version to follow once it is merged: `data/needs.ts`, `components/WhatItNeeds.tsx`, and a shop search with only an Amazon `k` parameter. Until that lands, do not add a second shop-link component.
+The section is `data/needs.ts` and `components/WhatItNeeds.tsx`. Shop search uses only an Amazon `k` parameter. Do not add a second shop-link component.
 
-When you do add one:
+When you add a card:
 
 1. Only include diet, plants or cover, and decor when a named source states them. Skip the topic otherwise.
 2. Cite that source on the card. Add an FAQ only for a question the source answers, and put it in the same FAQPage as the species FAQs.
 3. Shop links are plain searches by item type, with no affiliate tag, and a one-line note that they open a third-party shop and that stock is not checked.
 4. Mention the section from `scripts/write-llms.ts` so `llms.txt` and `llms-full.txt` stay generated.
+5. Run `npm run seed:supabase` and commit the seed. The species page reads needs through `data/published.ts`.
 
 ## SEO and AI search
 
@@ -121,7 +126,7 @@ Links stay plain. No affiliate tag, no associate parameter, and no commission wo
 
 Without sign-in, tanks are stored in this browser under `tankmatematch.tanks` (`lib/saved-tanks.ts`). The required sentence is `BROWSER_ONLY_NOTICE` in `lib/notices.ts`. Use that sentence. Do not paraphrase it.
 
-Sign-in is optional. It is hidden unless `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set. The flow is email and a 6-digit code. There is no password and no phone number. Signed-in tanks go to the `tanks` table in `supabase/migrations/20261102160000_create_tanks.sql`, written by the browser Supabase client so the site can stay a static export. Row level security limits each person to their own rows.
+Sign-in is optional. It is hidden unless `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set. The flow is email and a 6-digit code. There is no password and no phone number. Signed-in tanks go to the `tanks` table in `supabase/migrations/20261102160000_create_tanks.sql`, written by the browser Supabase client so the site can stay a static export. Row level security limits each person to their own rows. That table stays in `public`. Species content does not.
 
 `/privacy` has to keep describing localStorage, the key name, the "never leaves" line for browser-only tanks, and that the email is used only for sign-in and saved tanks. `lib/seo.test.ts` locks those phrases. Vercel Web Analytics is already named on that page. `/my-tanks` stays noindex because it is on-device data.
 
@@ -133,8 +138,41 @@ Before opening the pull request, run `npm test` and `npm run build`. Put the cou
 
 Generated files (`public/llms.txt`, `public/llms-full.txt`, and anything else a script writes) are regenerated, not hand-merged. If main moves under the branch, merge or rebase, then run the generators again.
 
+## Content database
+
+`data/published.ts` is the build-time loader. Pages, `app/sitemap.ts`, `scripts/write-llms.ts`, `scripts/write-og.ts`, and `scripts/write-client-catalog.ts` import it. `npm run build` still writes a static `out/`.
+
+`lib/load-remote-content.ts` reads schema `tankmatematch` only when a URL and an anon key are both set. It tries `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` first, then `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Either pair is enough. The fetch is `scripts/read-remote-content.mjs`, spawned only in that case, with stderr discarded so a failure cannot print the key. If the variables are missing, the request errors, or the species table comes back empty, the loader returns null and `data/published.ts` keeps the local arrays from `data/species.ts`, `data/pairing-pages.ts`, and `data/needs.ts`. It does not throw. A build with those variables unset is the TypeScript site. When a remote read succeeds, the loader also rebinds the checker catalog to those rows before pages call `checkSelection`.
+
+The SQL that creates the schema is `supabase/migrations/20261128181500_tankmatematch_content.sql`. It is additive (`create ... if not exists`, policies created only when missing, grants that can be repeated). It does not drop anything and does not change `public`, extensions, roles, auth, or project settings. Tables:
+
+- `tankmatematch.species` — slug, scientific name, family, kind, position, and the full record as jsonb.
+- `tankmatematch.compatibility_rules` — one row per `incompatibleWith`, `cautionWith`, or `endorsedWith` entry.
+- `tankmatematch.pairing_pages` — the `/can/[slug]` pages.
+- `tankmatematch.species_needs` — the "What it needs" cards.
+
+Indexes cover slug lookups, scientific name, family, kind, the other animal on a rule, and pairing endpoints. Row level security is on. Anon and authenticated have `select` only. There is no insert, update, or delete policy for them. Usage on the schema is granted to those two roles.
+
+Regenerate the seed after a species, pairing, or care-note change:
+
+```
+npm run seed:supabase
+```
+
+That runs `scripts/seed-supabase.ts` and rewrites `supabase/seed/tankmatematch.sql` as upserts. Commit that file. Do not hand-edit it. `lib/content-roundtrip.test.ts` parses the file and checks the rows deep-equal the local objects. The test does not open a connection. The seed does not delete slugs that were removed from TypeScript.
+
+Apply the migration, then the seed, in the Supabase SQL editor. This repo does not connect to the database. After the schema exists, add `tankmatematch` to the Data API exposed schemas or the REST read fails and the build falls back to TypeScript.
+
+Vercel env checklist (Production and Preview), for a build that reads content from Supabase:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_URL` (optional alias of the URL)
+- `SUPABASE_ANON_KEY` (optional alias of the anon key)
+
+Sign-in still needs the two `NEXT_PUBLIC_` variables. Content accepts either pair. Do not print the key. Leave them unset to publish from the TypeScript files.
+
 ## Planned, not built
 
-- Supabase-backed page content. Today Supabase stores saved tanks only. Species copy stays in the TypeScript files. If content moves later, the public pages still have to be prerendered for the sitemap and the HTML answers.
 - Community shared tanks. Saved tanks are private to the browser or to the signed-in user. There is no public tank gallery.
 - A Spanish version. The UI is English (`en_US` on the Open Graph tags). There is no `hreflang` and no locale route. Add those together when a translation exists. Do not invent a Spanish page with no sourced text.

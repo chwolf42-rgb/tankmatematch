@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Checker } from "@/components/Checker";
-import { profiles } from "@/data/profiles";
+import { species } from "@/data/published";
 import { formatRange } from "@/lib/format";
 import { homePageCopy } from "@/lib/seo-copy";
 import { pageMeta } from "@/lib/seo";
@@ -46,7 +46,7 @@ export default function HomePage() {
         </div>
       </section>
       <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{profiles.length} freshwater species</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{species.length} freshwater species</h2>
         <p className="mt-2 max-w-2xl text-slate-600">
           Ranges come from Seriously Fish, FishBase, PlanetCatfish, or the papers named on each page. The full list is
           the{" "}
@@ -60,7 +60,7 @@ export default function HomePage() {
         </p>
         <ul className="mt-6 columns-1 gap-x-8 sm:columns-2 lg:columns-3">
           {FEATURED.flatMap((slug) => {
-            const animal = profiles.find((item) => item.slug === slug);
+            const animal = species.find((item) => item.slug === slug);
             return animal ? [animal] : [];
           }).map((animal) => (
             <li key={animal.slug} className="break-inside-avoid border-t border-slate-200 py-2 text-sm">

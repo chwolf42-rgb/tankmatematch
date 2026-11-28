@@ -1,4 +1,4 @@
-import { species } from "@/data/species";
+import { species } from "@/data/published";
 import { buildQuery, checkSelection, getSpecies, tankFit } from "@/lib/checker";
 import { coveredGallonLabel, focalBlocked, laterPairings } from "@/lib/explain";
 import type { CheckResult, Species, Verdict } from "@/lib/types";
