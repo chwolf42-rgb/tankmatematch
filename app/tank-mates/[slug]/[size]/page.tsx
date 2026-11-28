@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { PairGroups } from "@/components/PairGroups";
-import { species } from "@/data/species";
+import { species } from "@/data/published";
 import { publishedSizeGallons } from "@/lib/checker";
 import { webPage } from "@/lib/jsonld";
 import { pageMeta } from "@/lib/seo";

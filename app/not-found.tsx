@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { species } from "@/data/species";
+import { species } from "@/data/published";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = {

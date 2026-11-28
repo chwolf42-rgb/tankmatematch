@@ -4,7 +4,7 @@ import { AddPlanner } from "@/components/AddPlanner";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FaqSection } from "@/components/FaqSection";
 import { JsonLd } from "@/components/JsonLd";
-import { pairingPages } from "@/data/pairing-pages";
+import { pairingPages } from "@/data/published";
 import { faqPage, webPage } from "@/lib/jsonld";
 import { pageMeta } from "@/lib/seo";
 import type { Faq } from "@/lib/types";

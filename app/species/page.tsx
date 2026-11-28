@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { SpeciesCard } from "@/components/SpeciesCard";
-import { species } from "@/data/species";
+import { species } from "@/data/published";
 import { absoluteUrl, pageMeta } from "@/lib/seo";
 import type { AnimalKind } from "@/lib/types";
 

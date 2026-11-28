@@ -1,5 +1,5 @@
-import { species } from "../data/species";
-import { pairingPages, type PairingPage } from "../data/pairing-pages";
+import type { PairingPage } from "../data/pairing-pages";
+import { pairingPages, species } from "../data/published";
 import { checkSelection } from "./checker";
 import { fitDescription } from "./seo-copy";
 import type { Species, Verdict } from "./types";

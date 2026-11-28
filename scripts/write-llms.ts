@@ -1,7 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { speciesNeeds } from "../data/needs";
-import { pairingPages } from "../data/pairing-pages";
-import { species } from "../data/species";
+import { pairingPages, species, speciesNeeds } from "../data/published";
 import { publishedSizeGallons } from "../lib/checker";
 import { formatRange } from "../lib/format";
 import { absoluteUrl } from "../lib/seo";

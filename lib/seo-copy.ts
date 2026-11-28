@@ -2,7 +2,7 @@
  * Search titles, descriptions, and FAQs.
  * Pair counts and answers come from checkSelection. This file adds no rules.
  */
-import { species } from "../data/species";
+import { species } from "../data/published";
 import {
   checkSelection,
   HARDNESS_CAUTION_BELOW,

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FaqSection } from "@/components/FaqSection";
 import { JsonLd } from "@/components/JsonLd";
-import { pairingPages } from "@/data/pairing-pages";
+import { pairingPages } from "@/data/published";
 import { faqPage, webPage } from "@/lib/jsonld";
 import { pairingAnimals, pairingBySlug, pairingLabel, pairingPageCopy, pairingVerdict } from "@/lib/pairing";
 import { pageMeta } from "@/lib/seo";
