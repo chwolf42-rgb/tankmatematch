@@ -119,7 +119,7 @@ export function TankActions({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 sm:p-5">
-      <h2 className="text-lg font-semibold tracking-tight">Save and share</h2>
+      <h3 className="text-lg font-semibold tracking-tight">Save this tank</h3>
       {user ? (
         <p className="mt-1 text-sm leading-relaxed text-slate-700">
           This tank is saved to your account{user.email ? ` (${user.email})` : ""}, so you can open it on another device.
@@ -131,32 +131,30 @@ export function TankActions({
       )}
       <p className="mt-3 text-sm text-slate-600">A share link is the checker address with this selection in it.</p>
       <form
-        className="mt-3"
+        className="mt-3 min-w-0"
         onSubmit={(event) => {
           event.preventDefault();
           void saveTank();
         }}
       >
-        <label htmlFor={nameId} className="block text-sm font-semibold text-slate-800">
+        <button
+          type="submit"
+          className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-lg bg-deep px-4 text-base font-semibold text-white sm:w-auto"
+        >
+          Save this tank
+        </button>
+        <label htmlFor={nameId} className="mt-3 block text-sm font-semibold text-slate-800">
           Tank name
         </label>
-        <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
-          <input
-            id={nameId}
-            value={name}
-            maxLength={MAX_TANK_NAME}
-            placeholder={suggestion}
-            autoComplete="off"
-            onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-600"
-          />
-          <button
-            type="submit"
-            className="inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center rounded-lg bg-deep px-4 text-sm font-semibold text-white"
-          >
-            Save my tank
-          </button>
-        </div>
+        <input
+          id={nameId}
+          value={name}
+          maxLength={MAX_TANK_NAME}
+          placeholder={suggestion}
+          autoComplete="off"
+          onChange={(event) => setName(event.target.value)}
+          className="mt-1.5 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-600"
+        />
         {tankIgnored ? (
           <p className="mt-2 text-sm text-amber-900">
             The gallon box is not a size this checker saves, so this tank is saved as any size.
