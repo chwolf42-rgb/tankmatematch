@@ -65,6 +65,11 @@ export function assemblePreset(spec: PresetSpec, list: SpeciesProfile[] = defaul
   };
 }
 
+/** Labels for the starter buttons. The species list is filled in once the catalog loads. */
+export function presetChoiceLabels(): { id: string; label: string }[] {
+  return PRESET_SPECS.map((spec) => ({ id: spec.id, label: spec.label }));
+}
+
 export function buildSpeciesPresets(list: SpeciesProfile[] = defaultCatalog()): SpeciesPreset[] {
   return PRESET_SPECS.flatMap((spec) => {
     const preset = assemblePreset(spec, list);

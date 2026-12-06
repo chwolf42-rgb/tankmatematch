@@ -131,6 +131,12 @@ export function Checker() {
 
   const visibleGood = goodMates.slice(0, mateLimit);
   const visibleCaution = cautionMates.slice(0, mateLimit);
+  const usedReasonIds = new Set<string>();
+  function reasonAnchor(slug: string): string | undefined {
+    if (usedReasonIds.has(slug)) return undefined;
+    usedReasonIds.add(slug);
+    return `pair-reason-${slug}`;
+  }
 
   return (
     <div className="space-y-4">
@@ -145,7 +151,7 @@ export function Checker() {
           ))}
         </div>
       ) : null}
-    <div className="mx-auto w-full max-w-3xl space-y-5">
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-5">
       <form
         className="space-y-5 text-slate-900"
         onSubmit={(event) => {
@@ -165,13 +171,14 @@ export function Checker() {
           onClear={clearSelection}
         />
 
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-800">Tank size</legend>
+        <fieldset className="min-w-0">
+          <legend className="text-base font-semibold text-slate-900">2. Pick tank size</legend>
+          <p className="mt-1 text-sm text-slate-600">Tap a size, or type gallons. A red size is too small for a fish you already added.</p>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Common tank sizes">
             <button
               type="button"
               aria-pressed={tank.trim() === ""}
-              className={`inline-flex min-h-11 touch-manipulation items-center rounded-full border px-3 text-sm font-semibold ${
+              className={`inline-flex min-h-11 max-w-full touch-manipulation items-center rounded-full border px-3 text-sm font-semibold ${
                 tank.trim() === "" ? "border-deep bg-deep text-white" : "border-slate-300 bg-white text-slate-800"
               }`}
               onClick={() => updateTank("")}
@@ -188,7 +195,7 @@ export function Checker() {
                   aria-pressed={pressed}
                   disabled={Boolean(problem) && !pressed}
                   title={problem ?? undefined}
-                  className={`inline-flex min-h-11 touch-manipulation items-center rounded-full border px-3 text-sm font-semibold disabled:cursor-not-allowed ${
+                  className={`inline-flex min-h-11 max-w-full touch-manipulation items-center rounded-full border px-3 text-sm font-semibold disabled:cursor-not-allowed ${
                     problem
                       ? "border-red-200 bg-red-50 text-red-900"
                       : pressed
@@ -222,20 +229,22 @@ export function Checker() {
             value={tank}
             onChange={(event) => updateTank(event.target.value)}
             placeholder="Leave blank for any size"
-            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-500 sm:max-w-xs"
+            className="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-500 sm:max-w-xs"
           />
         </fieldset>
       </form>
-      {slugs.length > 0 ? (
-        <TankActions
-          slugs={slugs}
-          tank={safeTank}
-          names={selected.map((animal) => animal.commonName)}
-          tankIgnored={parsedTank.invalid}
-        />
-      ) : null}
-
-      <section className="min-w-0 space-y-4" aria-live="polite">
+      <section id="checker-result" className="min-w-0 scroll-mt-24 space-y-4" aria-live="polite">
+        <h2 className="text-base font-semibold text-slate-900">3. See result / Save tank</h2>
+        {slugs.length === 0 ? (
+          <p className="text-sm text-slate-600">Add a fish in step 1. The result and Save this tank show up here.</p>
+        ) : (
+          <TankActions
+            slugs={slugs}
+            tank={safeTank}
+            names={selected.map((animal) => animal.commonName)}
+            tankIgnored={parsedTank.invalid}
+          />
+        )}
         {!result || selected.length === 0 ? null : (
           <>
             {result.verdict === "compatible" ? (
@@ -350,15 +359,22 @@ export function Checker() {
                     const a = species.find((item) => item.slug === pair.a);
                     const b = species.find((item) => item.slug === pair.b);
                     if (!a || !b) return null;
+                    const aAnchor = reasonAnchor(a.slug);
+                    const bAnchor = reasonAnchor(b.slug);
                     return (
-                      <article key={`${pair.a}-${pair.b}`} className="rounded-xl border border-slate-200 bg-white/80 p-4 text-slate-900">
+                      <article
+                        key={`${pair.a}-${pair.b}`}
+                        id={aAnchor}
+                        tabIndex={aAnchor ? -1 : undefined}
+                        className="scroll-mt-24 rounded-xl border border-slate-200 bg-white/80 p-4 text-slate-900"
+                      >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="text-lg font-semibold">
                             <Link href={`/species/${a.slug}`} className="text-teal-900">
                               {a.commonName}
                             </Link>
                             <span className="font-normal text-slate-700"> and </span>
-                            <Link href={`/species/${b.slug}`} className="text-teal-900">
+                            <Link href={`/species/${b.slug}`} id={bAnchor} className="scroll-mt-24 text-teal-900">
                               {b.commonName}
                             </Link>
                           </h3>

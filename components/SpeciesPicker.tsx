@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { MAX_SPECIES, speciesSelectionStatus, type SpeciesChipStatus } from "@/lib/checker";
 import type { PickerAnimal } from "@/lib/client-catalog";
-import { buildSpeciesPresets } from "@/lib/presets";
+import { buildSpeciesPresets, presetChoiceLabels, type SpeciesPreset } from "@/lib/presets";
 import { MIN_SPECIES_QUERY, searchSpecies } from "@/lib/species-search";
 import type { SpeciesProfile } from "@/lib/types";
 
@@ -67,6 +67,7 @@ export function SpeciesPicker({
   const [family, setFamily] = useState("all");
   const [browseCount, setBrowseCount] = useState(BROWSE_PAGE);
   const presets = useMemo(() => (catalog ? buildSpeciesPresets(catalog) : []), [catalog]);
+  const [pendingPreset, setPendingPreset] = useState<string | null>(null);
   const families = useMemo(
     () => [...new Set(picker.map((animal) => animal.family))].sort((a, b) => a.localeCompare(b)),
     [picker],
@@ -98,11 +99,65 @@ export function SpeciesPicker({
     onReplace(slugsNext, gallons);
   }
 
+  useEffect(() => {
+    if (!pendingPreset || catalog === null) return;
+    const preset = presets.find((item) => item.id === pendingPreset);
+    setPendingPreset(null);
+    if (!preset) return;
+    setQuery("");
+    setActive(0);
+    onReplace(preset.slugs, preset.gallons);
+  }, [pendingPreset, catalog, presets, onReplace]);
+
+  function presetPressed(preset: SpeciesPreset): boolean {
+    if (preset.gallons !== tankGallons) return false;
+    if (preset.slugs.length !== slugs.length) return false;
+    return preset.slugs.every((slug) => slugs.includes(slug));
+  }
+
+  function showSpeciesReason(slug: string) {
+    const node = document.getElementById(`pair-reason-${slug}`) ?? document.getElementById("checker-result");
+    if (!node) return;
+    if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+    node.scrollIntoView({ behavior: "smooth", block: "start" });
+    node.focus({ preventScroll: true });
+  }
+
   return (
-    <div>
-      <p id={helpId} className="text-sm text-slate-600">
-        Type 3 letters of a common or scientific name.
+    <div className="min-w-0 max-w-full">
+      <h2 className="text-base font-semibold text-slate-900">1. Add fish</h2>
+      <p className="mt-1 text-sm font-medium text-slate-800">How to build a tank: add fish, pick a size, then save.</p>
+      <p id={helpId} className="mt-1 text-sm text-slate-600">
+        Tap a starter tank or search to add fish. Type 3 letters of a common or scientific name.
       </p>
+      <ul className="mt-3 flex max-w-full flex-wrap gap-2" aria-label="Preset tanks">
+        {presetChoiceLabels().map((choice) => {
+          const preset = presets.find((item) => item.id === choice.id);
+          const pressed = preset ? presetPressed(preset) : false;
+          return (
+            <li key={choice.id} className="max-w-full">
+              <button
+                type="button"
+                aria-pressed={pressed}
+                className={`inline-flex min-h-11 max-w-full touch-manipulation items-center whitespace-normal rounded-xl border px-3 py-2 text-left text-sm font-semibold ${
+                  pressed ? "border-deep bg-deep text-white" : "border-slate-300 bg-white text-slate-900"
+                }`}
+                onClick={() => {
+                  if (preset) {
+                    applyPreset(preset.slugs, preset.gallons);
+                    return;
+                  }
+                  onEngage?.();
+                  setPendingPreset(choice.id);
+                }}
+              >
+                Load: {choice.label}
+                {preset ? <span className="sr-only">. {preset.detail}</span> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
 
       <label htmlFor={inputId} className="mb-1.5 mt-3 block text-sm font-semibold text-slate-800">
         Search species
@@ -152,11 +207,11 @@ export function SpeciesPicker({
         }}
       />
       {trimmedQuery.length > 0 && trimmedQuery.length < MIN_SPECIES_QUERY ? (
-        <p className="mt-2 text-sm text-slate-600">Type {MIN_SPECIES_QUERY} letters to search.</p>
+        <p className="mt-2 text-sm text-slate-600">Type {MIN_SPECIES_QUERY} letters to see fish you can add.</p>
       ) : null}
       {showList && options.length === 0 ? (
         <p role="status" className="mt-2 text-sm text-slate-600">
-          No match in this list of {picker.length} species.
+          No match in this list of {picker.length} species. Type another common or scientific name, or tap a starter tank.
         </p>
       ) : null}
       {showList && options.length > 0 ? (
@@ -173,7 +228,7 @@ export function SpeciesPicker({
                 role="option"
                 id={`${listId}-${animal.slug}`}
                 aria-selected={index === activeIndex}
-                className={`flex min-h-11 w-full touch-manipulation flex-col items-start px-3 py-2 text-left ${
+                className={`flex min-h-11 w-full min-w-0 max-w-full touch-manipulation items-center justify-between gap-3 px-3 py-2 text-left ${
                   index === activeIndex ? "bg-foam" : "bg-white"
                 }`}
                 onMouseEnter={() => setActive(index)}
@@ -184,10 +239,15 @@ export function SpeciesPicker({
                   setActive(0);
                 }}
               >
-                <span className="font-semibold text-slate-900">{animal.commonName}</span>
-                <span className="text-sm italic text-slate-600">
-                  {animal.scientificName}
-                  {"kind" in animal && animal.kind && animal.kind !== "fish" ? ` · ${animal.kind.replace("-", " ")}` : ""}
+                <span className="min-w-0">
+                  <span className="block break-words font-semibold text-slate-900">{animal.commonName}</span>
+                  <span className="block break-words text-sm italic text-slate-600">
+                    {animal.scientificName}
+                    {"kind" in animal && animal.kind && animal.kind !== "fish" ? ` · ${animal.kind.replace("-", " ")}` : ""}
+                  </span>
+                </span>
+                <span className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-deep px-3 text-sm font-semibold text-white">
+                  + Add
                 </span>
               </button>
             </li>
@@ -195,49 +255,42 @@ export function SpeciesPicker({
         </ul>
       ) : null}
 
-      <ul className="mt-3 flex flex-wrap gap-2" aria-label="Preset tanks">
-        {presets.map((preset) => (
-          <li key={preset.id}>
-            <button
-              type="button"
-              className="inline-flex min-h-11 touch-manipulation items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800"
-              onClick={() => applyPreset(preset.slugs, preset.gallons)}
-            >
-              {preset.label}
-              <span className="sr-only">. {preset.detail}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <ul className="mt-3 flex flex-wrap gap-2" aria-label="Selected species">
+      <ul className="mt-3 flex max-w-full flex-wrap gap-2" aria-label="Selected species">
         {selected.map((animal) => {
           const status = catalog ? speciesSelectionStatus(animal.slug, slugs, tankGallons, catalog) : "neutral";
           const tone = CHIP_STATUS[status];
           return (
             <li
               key={animal.slug}
-              className={`inline-flex items-center gap-1 rounded-full border py-1 pl-3 pr-1 text-sm font-semibold ${tone.className}`}
+              className={`flex max-w-full flex-wrap items-center gap-1 rounded-2xl border py-1 pl-2 pr-1 text-sm font-semibold ${tone.className}`}
             >
-              <span>{animal.commonName}</span>
+              <button
+                type="button"
+                className="inline-flex min-h-11 min-w-0 max-w-full touch-manipulation items-center break-words px-2 text-left underline decoration-current/40 underline-offset-2"
+                onClick={() => showSpeciesReason(animal.slug)}
+              >
+                {animal.commonName}
+              </button>
               {tone.label ? (
-                <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-semibold">{tone.label}</span>
+                <span className="inline-flex items-center rounded-md border border-current bg-white px-2 py-1 text-xs font-bold uppercase tracking-wide">
+                  {tone.label}
+                </span>
               ) : null}
               <button
                 type="button"
-                className="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-full hover:bg-white"
+                aria-label={`Remove ${animal.commonName}`}
+                className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-lg border border-current bg-white px-3 text-sm font-semibold text-slate-900"
                 onClick={() => onRemove(animal.slug)}
               >
-                <span className="sr-only">
-                  Remove {animal.commonName}
-                  {tone.label ? `, ${tone.label}` : ""}
-                </span>
-                <span aria-hidden="true">×</span>
+                Remove
               </button>
             </li>
           );
         })}
       </ul>
+      {selected.length > 0 ? (
+        <p className="mt-2 text-sm text-slate-700">Tap a name to jump to its result. Remove takes that animal off the tank.</p>
+      ) : null}
       {selected.length > 1 ? (
         <p className="mt-2 text-sm text-slate-700">
           Each word is this animal against the others selected, plus its own published tank minimum. A compatible chip
