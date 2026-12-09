@@ -1,7 +1,7 @@
 import { checkSelection, sizesCoveredBy, tankFit } from "./checker";
 import { formatNumber } from "./format";
 import type { SpeciesProfile, Verdict } from "./types";
-import { species } from "../data/species";
+import { species } from "../data/published";
 
 export function focalBlocked(animal: SpeciesProfile, gallons: number): boolean {
   return tankFit(animal, gallons).reasons.some((reason) => reason.severity === "incompatible");

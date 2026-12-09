@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-import { pairingPages } from "@/data/pairing-pages";
-import { species } from "@/data/species";
+import { pairingPages, species } from "@/data/published";
 import { absoluteUrl } from "@/lib/seo";
 import { indexableSizeGallon } from "@/lib/size-index";
 import { VERIFIED_ON } from "@/lib/site";

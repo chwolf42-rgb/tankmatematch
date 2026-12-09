@@ -4,8 +4,7 @@ import { join } from "node:path";
 import { createElement as h } from "react";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
-import { pairingPages } from "../data/pairing-pages";
-import { species } from "../data/species";
+import { pairingPages, species } from "../data/published";
 import { pairingLabel, pairingVerdict } from "../lib/pairing";
 import { speciesFactLine } from "../lib/seo-copy";
 
